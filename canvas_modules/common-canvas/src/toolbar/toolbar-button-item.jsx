@@ -17,7 +17,9 @@
 import React from "react";
 import PropTypes from "prop-types";
 
+import { IntlContext } from "react-intl";
 import Tooltip from "../tooltip/tooltip.jsx";
+import { getAriaLabelString } from "./toolbar-label-utils.js";
 import ToggleNotificationPanel from "./../../assets/images/notification_counter_icon.svg";
 
 import { Button } from "@carbon/react";
@@ -44,7 +46,7 @@ import TrashCan from "@carbon/icons-react/lib/TrashCan";
 import ZoomIn from "@carbon/icons-react/lib/ZoomIn";
 import ZoomOut from "@carbon/icons-react/lib/ZoomOut";
 import Checkmark from "@carbon/icons-react/lib/Checkmark";
-import ChevronRight from "@carbon/icons-react/lib/ChevronRight";
+import CaretRight from "@carbon/icons-react/lib/CaretRight";
 import ChevronDown from "@carbon/icons-react/lib/ChevronDown";
 import ChevronUp from "@carbon/icons-react/lib/ChevronUp";
 import CenterToFit from "@carbon/icons-react/lib/CenterToFit";
@@ -268,7 +270,7 @@ class ToolbarButtonItem extends React.Component {
 			const iconEnabled = actionObj.iconEnabled;
 			const iconDisabled = actionObj.iconDisabled || actionObj.iconEnabled;
 			const customIcon = actionObj.enable ? iconEnabled : iconDisabled;
-			const ariaLabel = actionObj.incLabelWithIcon ? null : actionObj.label;
+			const ariaLabel = actionObj.incLabelWithIcon ? null : getAriaLabelString(actionObj.label, this.context);
 			const id = "toolbar-icon-" + this.props.instanceId + " -" + actionObj.action;
 
 			if (typeof customIcon === "string") {
@@ -341,7 +343,7 @@ class ToolbarButtonItem extends React.Component {
 
 		// Only specify an aria label for the button if a label is not displayed
 		// with the button icon.
-		const ariaLabel = actionObj.incLabelWithIcon ? null : actionObj.label;
+		const ariaLabel = actionObj.incLabelWithIcon ? null : getAriaLabelString(actionObj.label, this.context);
 		const tabIndex = this.props.buttonFocusAction === actionObj.action ? 0 : -1;
 
 		const button = (
@@ -376,7 +378,7 @@ class ToolbarButtonItem extends React.Component {
 	generateChevronDiv(actionObj) {
 		if (actionObj.subMenu || actionObj.subPanel) {
 			if (this.props.isInMenu) {
-				return <div className={"toolbar-right-chevron"}><ChevronRight /></div>;
+				return <div className={"toolbar-right-chevron"}><CaretRight /></div>;
 			}
 			if (actionObj.incLabelWithIcon === "before" ||
 					actionObj.incLabelWithIcon === "after" ||
@@ -469,6 +471,8 @@ class ToolbarButtonItem extends React.Component {
 		return divContent;
 	}
 }
+
+ToolbarButtonItem.contextType = IntlContext;
 
 ToolbarButtonItem.propTypes = {
 	actionObj: PropTypes.shape({

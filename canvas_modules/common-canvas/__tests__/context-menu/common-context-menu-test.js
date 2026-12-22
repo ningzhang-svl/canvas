@@ -22,21 +22,21 @@ import { expect as expectJest } from "@jest/globals";
 import sinon from "sinon";
 import { fireEvent } from "@testing-library/react";
 import CanvasController from "../../src/common-canvas/canvas-controller";
-import getContextMenuDefiniton from "../../src/common-canvas/canvas-controller-menu-utils";
-import supernodeFlow from "../../../harness/test_resources/diagrams/supernodeCanvas.json";
-import canvasObj from "../test_resources/json/context-menu-test_canvasObject.json";
-import oneNodeObj from "../test_resources/json/context-menu-test_oneNodeObject.json";
-import multNodeObj from "../test_resources/json/context-menu-test_multNodeObject.json";
-import supernodeCollObj from "../test_resources/json/context-menu-test_supernodeCollObject.json";
-import supernodeExpObj from "../test_resources/json/context-menu-test_supernodeExpObject.json";
-import commentObj from "../test_resources/json/context-menu-test_commentObject.json";
-import multipleCommentsObj from "../test_resources/json/context-menu-test_multipleCommentsObject.json";
-import linkObj from "../test_resources/json/context-menu-test_linkObject.json";
-import commentPlusNodeObj from "../test_resources/json/context-menu-test_commentPlusNodeObject1.json";
-import manyNodesCommentsObj from "../test_resources/json/context-menu-test_manyNodesCommentsObject.json";
-import expSupernodeCommentObj from "../test_resources/json/context-menu-test_expSupernodePlusCommentObject.json";
-import collSupernodeCommentObj from "../test_resources/json/context-menu-test_collSupernodePlusCommentObject.json";
-import nonContiguousSelection from "../test_resources/json/context-menu-test_noncontiguous-selection.json";
+import getContextMenuDefinition from "../../src/common-canvas/canvas-controller-menu-utils";
+import supernodeFlow from "test-resources/shared/pipeline-flows/supernodeCanvas.json";
+import canvasObj from "test-resources/jest/context-menu/context-menu-test_canvasObject.json";
+import oneNodeObj from "test-resources/jest/context-menu/context-menu-test_oneNodeObject.json";
+import multiNodeObj from "test-resources/jest/context-menu/context-menu-test_multiNodeObject.json";
+import supernodeCollObj from "test-resources/jest/context-menu/context-menu-test_supernodeCollObject.json";
+import supernodeExpObj from "test-resources/jest/context-menu/context-menu-test_supernodeExpObject.json";
+import commentObj from "test-resources/jest/context-menu/context-menu-test_commentObject.json";
+import multipleCommentsObj from "test-resources/jest/context-menu/context-menu-test_multipleCommentsObject.json";
+import linkObj from "test-resources/jest/context-menu/context-menu-test_linkObject.json";
+import commentPlusNodeObj from "test-resources/jest/context-menu/context-menu-test_commentPlusNodeObject1.json";
+import manyNodesCommentsObj from "test-resources/jest/context-menu/context-menu-test_manyNodesCommentsObject.json";
+import expSupernodeCommentObj from "test-resources/jest/context-menu/context-menu-test_expSupernodePlusCommentObject.json";
+import collSupernodeCommentObj from "test-resources/jest/context-menu/context-menu-test_collSupernodePlusCommentObject.json";
+import nonContiguousSelection from "test-resources/jest/context-menu/context-menu-test_noncontiguous-selection.json";
 import { renderWithIntl } from "../_utils_/intl-utils.js";
 
 
@@ -121,7 +121,7 @@ describe("CommonContextMenu renders correctly", () => {
 		expect(container.getElementsByClassName("context-menu-item")[0]).to.equal(document.activeElement);
 	});
 
-	it("correctly positions submenus that are near the right viewport edge", () => {
+	it("correctly renders nested submenus", () => {
 		const _contextHandler = sinon.spy();
 		const _closeContextMenu = sinon.spy();
 		const _menuDefinition = getNestedMenuDefinition();
@@ -139,11 +139,46 @@ describe("CommonContextMenu renders correctly", () => {
 			"mousePos": _mousePos,
 			"closeContextMenu": _closeContextMenu
 		});
-		const subMenuItem = container.getElementsByClassName("context-menu-submenu")[0];
-		const style = subMenuItem.style;
+		const subMenus = container.querySelectorAll(".cds--menu");
+		expect(subMenus.length).to.be.greaterThan(1);
+	});
 
-		// If left property is negative, the submenu is on the left of the main menu.
-		expect(style.getPropertyValue("--context-submenu-left")).to.equal("-160px");
+	it("does not trigger contextHandler or close menu when Enter is pressed on a cascading submenu item", () => {
+		const _contextHandler = sinon.spy();
+		const _closeContextMenu = sinon.spy();
+		const _menuDefinition = getNestedMenuDefinition();
+		const _canvasRect = { width: 1000, height: 1000, left: 0, top: 0, right: 1000, bottom: 1000 };
+		const _mousePos = { x: 950, y: 100 };
+		const wrapper = renderWithIntl(
+			<CommonContextMenu contextHandler={_contextHandler} menuDefinition={_menuDefinition}
+				canvasRect={_canvasRect} mousePos={_mousePos} closeContextMenu={_closeContextMenu}
+			/>);
+		const editMenuItem = wrapper.getByText("Edit");
+		fireEvent.keyDown(editMenuItem, { key: "Enter" });
+		fireEvent.keyUp(editMenuItem, { key: "Enter" });
+
+		expect(_contextHandler.called).to.equal(false);
+		expect(_closeContextMenu.called).to.equal(false);
+	});
+
+	it("moves focus to adjacent menu item when ArrowDown is pressed on a cascading submenu item", async() => {
+		const _contextHandler = sinon.spy();
+		const _closeContextMenu = sinon.spy();
+		const _menuDefinition = getNestedMenuDefinition();
+		const _canvasRect = { width: 1000, height: 1000, left: 0, top: 0, right: 1000, bottom: 1000 };
+		const _mousePos = { x: 950, y: 100 };
+		const wrapper = renderWithIntl(
+			<CommonContextMenu contextHandler={_contextHandler} menuDefinition={_menuDefinition}
+				canvasRect={_canvasRect} mousePos={_mousePos} closeContextMenu={_closeContextMenu}
+			/>);
+		const editMenuItem = wrapper.getByText("Edit").closest("[role='menuitem']");
+		editMenuItem.focus();
+		expect(document.activeElement).to.equal(editMenuItem);
+		fireEvent.keyDown(editMenuItem, { key: "ArrowDown" });
+		const deleteMenuItem = wrapper.getByText("Delete").closest("[role='menuitem']");
+		fireEvent.focusOut(editMenuItem, { relatedTarget: deleteMenuItem });
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		expect(document.activeElement).to.equal(deleteMenuItem);
 	});
 });
 
@@ -169,7 +204,7 @@ describe("DefaultMenu renders correctly", () => {
 			{ "action": "redo", "label": "Redo" },
 			{ "divider": true }
 		];
-		const menuDef = getContextMenuDefiniton(canvasObj, canvasController);
+		const menuDef = getContextMenuDefinition(canvasObj, canvasController);
 		expect(menuDef, defMenu).to.be.equal;
 	});
 	it("correctly displays one node menu when only one node is selected", () => {
@@ -181,7 +216,7 @@ describe("DefaultMenu renders correctly", () => {
 			{ "action": "deleteObjects", "label": "Delete" },
 			{ "divider": true }
 		];
-		const menuDef = getContextMenuDefiniton(oneNodeObj, canvasController);
+		const menuDef = getContextMenuDefinition(oneNodeObj, canvasController);
 		expect(menuDef, defMenu).to.be.equal;
 	});
 	it("correctly displays multiple node menu when multiple nodes are selected", () => {
@@ -193,7 +228,7 @@ describe("DefaultMenu renders correctly", () => {
 			{ "action": "deleteObjects", "label": "Delete" },
 			{ "divider": true }
 		];
-		const menuDef = getContextMenuDefiniton(multNodeObj, canvasController);
+		const menuDef = getContextMenuDefinition(multiNodeObj, canvasController);
 		expect(menuDef, defMenu).to.be.equal;
 	});
 	it("correctly displays single, collapsed supernode menu when a single, collapsed supernode is selected", () => {
@@ -207,7 +242,7 @@ describe("DefaultMenu renders correctly", () => {
 			{ "action": "expandSuperNodeInPlace", "label": "Expand supernode" },
 			{ "divider": true }
 		];
-		const menuDef = getContextMenuDefiniton(supernodeCollObj, canvasController);
+		const menuDef = getContextMenuDefinition(supernodeCollObj, canvasController);
 		expect(menuDef, defMenu).to.be.equal;
 	});
 
@@ -222,7 +257,7 @@ describe("DefaultMenu renders correctly", () => {
 			{ "action": "collapseSuperNodeInPlace", "label": "Collapse supernode" },
 			{ "divider": true }
 		];
-		const menuDef = getContextMenuDefiniton(supernodeExpObj, canvasController);
+		const menuDef = getContextMenuDefinition(supernodeExpObj, canvasController);
 		expect(menuDef, defMenu).to.be.equal;
 	});
 	it("correctly displays comment menu when a single comment is selected", () => {
@@ -234,7 +269,7 @@ describe("DefaultMenu renders correctly", () => {
 			{ "action": "deleteObjects", "label": "Delete" },
 			{ "divider": true }
 		];
-		const menuDef = getContextMenuDefiniton(commentObj, canvasController);
+		const menuDef = getContextMenuDefinition(commentObj, canvasController);
 		expect(menuDef, defMenu).to.be.equal;
 	});
 	it("correctly displays comment menu when multiple comments are selected", () => {
@@ -246,14 +281,14 @@ describe("DefaultMenu renders correctly", () => {
 			{ "action": "deleteObjects", "label": "Delete" },
 			{ "divider": true }
 		];
-		const menuDef = getContextMenuDefiniton(multipleCommentsObj, canvasController);
+		const menuDef = getContextMenuDefinition(multipleCommentsObj, canvasController);
 		expect(menuDef, defMenu).to.be.equal;
 	});
 	it("correctly displays delete link when a single link is selected", () => {
 		const defMenu = [
 			{ "action": "deleteLink", "label": "Delete" }
 		];
-		const menuDef = getContextMenuDefiniton(linkObj, canvasController);
+		const menuDef = getContextMenuDefinition(linkObj, canvasController);
 		expect(menuDef, defMenu).to.be.equal;
 	});
 	it("correctly displays comment + node menu when a comment and a node are selected", () => {
@@ -266,7 +301,7 @@ describe("DefaultMenu renders correctly", () => {
 			{ "action": "deleteObjects", "label": "Delete"	},
 			{ "divider": true }
 		];
-		const menuDef = getContextMenuDefiniton(commentPlusNodeObj, canvasController);
+		const menuDef = getContextMenuDefinition(commentPlusNodeObj, canvasController);
 		expect(menuDef, defMenu).to.be.equal;
 	});
 	it("correctly displays comment + node menu when multiple comments and nodes are selected", () => {
@@ -279,7 +314,7 @@ describe("DefaultMenu renders correctly", () => {
 			{ "action": "deleteObjects", "label": "Delete" },
 			{ "divider": true }
 		];
-		const menuDef = getContextMenuDefiniton(manyNodesCommentsObj, canvasController);
+		const menuDef = getContextMenuDefinition(manyNodesCommentsObj, canvasController);
 		expect(menuDef, defMenu).to.be.equal;
 	});
 	it("correctly displays comment + node menu when an expanded supernode and a comment are selected", () => {
@@ -292,7 +327,7 @@ describe("DefaultMenu renders correctly", () => {
 			{ "action": "deleteObjects", "label": "Delete" },
 			{ "divider": true }
 		];
-		const menuDef = getContextMenuDefiniton(expSupernodeCommentObj, canvasController);
+		const menuDef = getContextMenuDefinition(expSupernodeCommentObj, canvasController);
 		expect(menuDef, defMenu).to.be.equal;
 	});
 	it("correctly displays comment + node menu when a collapsed supernode and a comment are selected", () => {
@@ -305,7 +340,7 @@ describe("DefaultMenu renders correctly", () => {
 			{ "action": "deleteObjects", "label": "Delete" },
 			{ "divider": true }
 		];
-		const menuDef = getContextMenuDefiniton(collSupernodeCommentObj, canvasController);
+		const menuDef = getContextMenuDefinition(collSupernodeCommentObj, canvasController);
 		expect(menuDef, defMenu).to.be.equal;
 	});
 });
@@ -323,7 +358,7 @@ describe("create supernode renders correctly", () => {
 			enableCreateSupernodeNonContiguous: false
 		};
 		createCommonCanvas(config, canvasController, contextMenuConfig);
-		const menuDef = getContextMenuDefiniton(nonContiguousSelection, canvasController);
+		const menuDef = getContextMenuDefinition(nonContiguousSelection, canvasController);
 		const isCreateSupernode = isCreateSupernodeThere(menuDef);
 		expect(isCreateSupernode).to.be.false;
 	});
@@ -340,7 +375,7 @@ describe("create supernode renders correctly", () => {
 		};
 		const canvasParams = {};
 		createCommonCanvas(config, canvasController, canvasParams, contextMenuConfig);
-		const menuDef = getContextMenuDefiniton(nonContiguousSelection, canvasController);
+		const menuDef = getContextMenuDefinition(nonContiguousSelection, canvasController);
 		const isCreateSupernode = isCreateSupernodeThere(menuDef);
 		expect(isCreateSupernode).to.be.true;
 	});

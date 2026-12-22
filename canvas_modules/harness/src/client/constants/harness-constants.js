@@ -89,14 +89,16 @@ export const TIP_STATE_TAG = "State Tag";
 
 export const NOTIFICATION_MESSAGE_TYPE = {
 	INFO: "info",
+	INFO_SQUARE: "info-square",
 	WARNING: "warning",
+	WARNING_ALT: "warning-alt",
 	ERROR: "error",
 	SUCCESS: "success",
 	UNSPECIFIED: "unspecified"
 };
 
 export const LOCAL_FILE_OPTION = "Local File";
-export const PARAMETER_DEFS = "parameterDefs";
+export const PARAM_DEFS = "paramDefs";
 
 export const PRIMARY = "Primary";
 
